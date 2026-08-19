@@ -10,6 +10,7 @@ interface StreamingState {
   start: (input: { conversationId: string; assistantMessageId: string }) => void;
   setPhase: (phase: StreamingPhase) => void;
   append: (delta: string) => void;
+  flush: () => void;
   reset: () => void;
 }
 
@@ -31,6 +32,7 @@ export const useStreamingStore = create<StreamingState>((set) => ({
       content: state.content + delta,
       phase: 'streaming',
     })),
+  flush: () => undefined,
   reset: () =>
     set({
       conversationId: null,

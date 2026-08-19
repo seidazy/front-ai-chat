@@ -92,7 +92,12 @@ export function MessageItem({
           ) : isUser ? (
             <p className="whitespace-pre-wrap text-sm leading-6">{message.content}</p>
           ) : (
-            <MarkdownContent content={message.content} streaming={streaming} />
+            <div className={cn(streaming && 'streaming-reply')}>
+              <MarkdownContent content={message.content} streaming={streaming} />
+              {streaming ? (
+                <span className="streaming-caret" aria-hidden="true" />
+              ) : null}
+            </div>
           )}
 
           {message.status === 'error' ? (

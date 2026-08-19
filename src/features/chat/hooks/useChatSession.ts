@@ -119,6 +119,7 @@ export function useChatSession(conversationId: string | undefined) {
           ),
         );
         await persist(completed);
+        useStreamingStore.getState().flush();
         useStreamingStore.getState().reset();
       } catch (error) {
         const latest =
@@ -144,6 +145,7 @@ export function useChatSession(conversationId: string | undefined) {
           ),
         );
         await persist(failed);
+        useStreamingStore.getState().flush();
         useStreamingStore.getState().reset();
       } finally {
         clearGenerationController(abort);

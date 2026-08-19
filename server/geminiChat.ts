@@ -32,6 +32,8 @@ const STYLE_HINT: Record<ResponseStyle, string> = {
 
 function writeSse(res: ServerResponse, payload: unknown) {
   res.write(`data: ${JSON.stringify(payload)}\n\n`);
+  const flushable = res as ServerResponse & { flush?: () => void };
+  flushable.flush?.();
 }
 
 function extractEventBlocks(buffer: string) {
@@ -131,7 +133,9 @@ export async function handleGeminiChat(
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache, no-transform');
   res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
   res.statusCode = 200;
+  res.flushHeaders?.();
 
   if (!apiKey) {
     writeSse(res, {
@@ -194,6 +198,9 @@ export async function handleGeminiChat(
         contents,
         generationConfig: {
           temperature: typeof body.temperature === 'number' ? body.temperature : 0.7,
+          thinkingConfig: {
+            thinkingLevel: 'minimal',
+          },
         },
       }),
     });

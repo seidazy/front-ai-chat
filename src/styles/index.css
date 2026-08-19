@@ -126,6 +126,34 @@ body {
   --message-gap: 0.75rem;
 }
 
-[data-density='comfortable'] {
-  --message-gap: 1.25rem;
+.streaming-reply {
+  min-height: 1.5em;
+}
+
+.streaming-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: var(--accent);
+  animation: lumen-caret 1s steps(1, end) infinite;
+}
+
+@keyframes lumen-caret {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .streaming-caret {
+    animation: none;
+    opacity: 1;
+  }
 }

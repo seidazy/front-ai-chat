@@ -11,11 +11,12 @@ interface Attachment {
   dataUrl?: string;
 }
 
-interface ChatRequestBody {
+export interface ChatRequestBody {
   messages?: Array<{ role?: Role; content?: string }>;
   temperature?: number;
   responseStyle?: ResponseStyle;
   attachments?: Attachment[];
+  desk?: { brief?: string; draft?: string; questions?: string[] };
 }
 
 interface GeminiPart {
@@ -53,6 +54,28 @@ function parseGeminiSseBlock(block: string) {
   const raw = dataLine.replace(/^data:\s?/, '').trim();
   if (!raw || raw === '[DONE]') return null;
   return JSON.parse(raw) as unknown;
+}
+
+function deskInstruction(desk?: { brief?: string; draft?: string; questions?: string[] }) {
+  if (!desk) return '';
+  const brief = desk.brief?.trim() ?? '';
+  const draft = desk.draft?.trim() ?? '';
+  const questions = Array.isArray(desk.questions)
+    ? desk.questions.map((item) => item.trim()).filter(Boolean)
+    : [];
+  if (!brief && !draft && questions.length === 0) return '';
+  return [
+    '',
+    'The user is maintaining a Desk for this conversation. Treat it as the current work product, not a transcript.',
+    brief ? `Brief:\n${brief}` : '',
+    draft ? `Draft:\n${draft}` : '',
+    questions.length > 0
+      ? `Open questions:\n${questions.map((item) => `- ${item}`).join('\n')}`
+      : '',
+    'Continue this work. Prefer refining the existing direction over starting over.',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
 }
 
 async function readJson(req: IncomingMessage): Promise<ChatRequestBody> {
@@ -124,6 +147,12 @@ function extractGeminiError(payload: unknown) {
   return error?.message ?? 'Gemini request failed.';
 }
 
+export async function readChatJson(req: IncomingMessage): Promise<ChatRequestBody> {
+  return readJson(req);
+}
+
+export { extractGeminiError, extractGeminiText, toGeminiContents };
+
 export async function handleGeminiChat(
   req: IncomingMessage,
   res: ServerResponse,
@@ -191,7 +220,7 @@ export async function handleGeminiChat(
         systemInstruction: {
           parts: [
             {
-              text: `You are Lumen, a calm, precise assistant in a developer workspace. ${STYLE_HINT[body.responseStyle ?? 'balanced']}`,
+              text: `You are Lumen, a calm, precise assistant in a developer workspace. ${STYLE_HINT[body.responseStyle ?? 'balanced']}${deskInstruction(body.desk)}`,
             },
           ],
         },

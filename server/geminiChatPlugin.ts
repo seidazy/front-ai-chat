@@ -1,12 +1,21 @@
 import type { Connect, Plugin } from 'vite';
 import { loadEnv } from 'vite';
 import { handleGeminiChat } from './geminiChat.ts';
+import { handleGeminiDistill } from './geminiDistill.ts';
 
 function attachChatMiddleware(middlewares: Connect.Server, apiKey: string, model: string) {
   middlewares.use((req, res, next) => {
     const url = req.url?.split('?')[0];
-    if (req.method === 'POST' && url === '/api/chat') {
+    if (req.method !== 'POST') {
+      next();
+      return;
+    }
+    if (url === '/api/chat') {
       void handleGeminiChat(req, res, apiKey, model);
+      return;
+    }
+    if (url === '/api/desk/distill') {
+      void handleGeminiDistill(req, res, apiKey, model);
       return;
     }
     next();

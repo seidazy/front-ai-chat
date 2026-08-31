@@ -1,4 +1,4 @@
-import { Boxes, Bug, Code, Network, Sparkles, type LucideIcon } from 'lucide-react';
+import { Boxes, Bug, Code, Network, NotebookPen, Sparkles, type LucideIcon } from 'lucide-react';
 
 export interface SuggestedPrompt {
   id: string;
@@ -9,6 +9,14 @@ export interface SuggestedPrompt {
 }
 
 export const SUGGESTED_PROMPTS: SuggestedPrompt[] = [
+  {
+    id: 'desk',
+    title: 'Work a decision onto the desk',
+    description: 'Talk it through, then Distill. The right pane keeps the answer.',
+    prompt:
+      'Help me decide between Redis and Postgres for a session store. We are at 50k users, not millions. I need a recommendation I can paste into an RFC.',
+    icon: NotebookPen,
+  },
   {
     id: 'code',
     title: 'Explain this code',

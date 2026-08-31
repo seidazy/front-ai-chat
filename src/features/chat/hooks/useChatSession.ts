@@ -5,6 +5,13 @@ import {
 } from '@/features/chat/hooks/generationController';
 import { useStreamingStore } from '@/features/chat/store/streamingStore';
 import { useToastStore } from '@/features/chat/store/toastStore';
+import { useUiStore } from '@/features/chat/store/uiStore';
+import {
+  canDistillMessages,
+  deskContextPayload,
+  emptyDesk,
+  normalizeDesk,
+} from '@/features/desk/deskModel';
 import {
   conversationKeys,
   getPersistenceMessage,
@@ -16,8 +23,9 @@ import {
   createMessage,
 } from '@/features/conversations/services/conversationRepository';
 import { useSettingsStore } from '@/features/settings/store/settingsStore';
+import { distillDesk } from '@/services/ai/deskGateway';
 import { getAIProvider } from '@/services/ai/providerRegistry';
-import type { Attachment, Conversation, Message, ModelId } from '@/types/domain';
+import type { Attachment, Conversation, Desk, Message, ModelId } from '@/types/domain';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -36,6 +44,7 @@ export function useChatSession(conversationId: string | undefined) {
   const [createdId, setCreatedId] = useState<string | undefined>();
   const activeId = conversationId ?? createdId;
   const conversationQuery = useConversation(activeId);
+  const [isDistilling, setIsDistilling] = useState(false);
   const phase = useStreamingStore((state) => state.phase);
   const streamingConversationId = useStreamingStore((state) => state.conversationId);
   const isGenerating =
@@ -88,6 +97,7 @@ export function useChatSession(conversationId: string | undefined) {
             temperature: settings.temperature,
             responseStyle: settings.responseStyle,
             attachments: lastUser?.attachments,
+            desk: deskContextPayload(conversation.desk ?? emptyDesk()),
           },
           abort.signal,
         )) {
@@ -158,7 +168,7 @@ export function useChatSession(conversationId: string | undefined) {
     async (content: string, attachments: Attachment[]) => {
       const trimmed = content.trim();
       if (!trimmed && attachments.length === 0) return;
-      if (isGenerating) return;
+      if (isGenerating || isDistilling) return;
 
       const settings = useSettingsStore.getState();
       const existing = activeId
@@ -195,6 +205,7 @@ export function useChatSession(conversationId: string | undefined) {
       activeId,
       conversationQuery.data,
       isGenerating,
+      isDistilling,
       navigate,
       persist,
       queryClient,
@@ -211,7 +222,7 @@ export function useChatSession(conversationId: string | undefined) {
       const conversation = activeId
         ? queryClient.getQueryData<Conversation>(conversationKeys.detail(activeId))
         : null;
-      if (!conversation || isGenerating) return;
+      if (!conversation || isGenerating || isDistilling) return;
       const reset = withMessages(
         conversation,
         conversation.messages.map((message) =>
@@ -223,7 +234,7 @@ export function useChatSession(conversationId: string | undefined) {
       await persist(reset);
       await runGeneration(reset, assistantId);
     },
-    [activeId, isGenerating, persist, queryClient, runGeneration],
+    [activeId, isDistilling, isGenerating, persist, queryClient, runGeneration],
   );
 
   const continueAssistant = useCallback(
@@ -231,7 +242,7 @@ export function useChatSession(conversationId: string | undefined) {
       const conversation = activeId
         ? queryClient.getQueryData<Conversation>(conversationKeys.detail(activeId))
         : null;
-      if (!conversation || isGenerating) return;
+      if (!conversation || isGenerating || isDistilling) return;
       const current = conversation.messages.find((message) => message.id === assistantId);
       if (!current) return;
 
@@ -256,7 +267,7 @@ export function useChatSession(conversationId: string | undefined) {
         current.content ? `${current.content}\n\n` : '',
       );
     },
-    [activeId, isGenerating, persist, queryClient, runGeneration],
+    [activeId, isDistilling, isGenerating, persist, queryClient, runGeneration],
   );
 
   const editAndResend = useCallback(
@@ -264,7 +275,7 @@ export function useChatSession(conversationId: string | undefined) {
       const conversation = activeId
         ? queryClient.getQueryData<Conversation>(conversationKeys.detail(activeId))
         : null;
-      if (!conversation || isGenerating) return;
+      if (!conversation || isGenerating || isDistilling) return;
       const index = conversation.messages.findIndex(
         (message) => message.id === userMessageId,
       );
@@ -283,7 +294,7 @@ export function useChatSession(conversationId: string | undefined) {
       await persist(next);
       await runGeneration(next, assistantMessage.id);
     },
-    [activeId, isGenerating, persist, queryClient, runGeneration],
+    [activeId, isDistilling, isGenerating, persist, queryClient, runGeneration],
   );
 
   const deleteMessage = useCallback(
@@ -291,7 +302,7 @@ export function useChatSession(conversationId: string | undefined) {
       const conversation = activeId
         ? queryClient.getQueryData<Conversation>(conversationKeys.detail(activeId))
         : null;
-      if (!conversation || isGenerating) return;
+      if (!conversation || isGenerating || isDistilling) return;
       const index = conversation.messages.findIndex(
         (message) => message.id === messageId,
       );
@@ -299,7 +310,7 @@ export function useChatSession(conversationId: string | undefined) {
       const next = withMessages(conversation, conversation.messages.slice(0, index));
       await persist(next);
     },
-    [activeId, isGenerating, persist, queryClient],
+    [activeId, isDistilling, isGenerating, persist, queryClient],
   );
 
   const setFeedback = useCallback(
@@ -320,6 +331,97 @@ export function useChatSession(conversationId: string | undefined) {
     },
     [activeId, persist, queryClient],
   );
+
+  const updateDesk = useCallback(
+    async (patch: Partial<Desk>) => {
+      const conversation = activeId
+        ? (queryClient.getQueryData<Conversation>(conversationKeys.detail(activeId)) ??
+          conversationQuery.data)
+        : null;
+      if (!conversation || isDistilling) return;
+      const now = Date.now();
+      await persist({
+        ...conversation,
+        desk: normalizeDesk({
+          ...conversation.desk,
+          ...patch,
+          updatedAt: now,
+        }),
+        updatedAt: now,
+      });
+    },
+    [activeId, conversationQuery.data, isDistilling, persist, queryClient],
+  );
+
+  const distill = useCallback(async () => {
+    const conversation = activeId
+      ? (queryClient.getQueryData<Conversation>(conversationKeys.detail(activeId)) ??
+        conversationQuery.data)
+      : null;
+    if (!conversation || isGenerating || isDistilling) return;
+    if (!canDistillMessages(conversation.messages)) {
+      useToastStore.getState().push({
+        tone: 'error',
+        title: 'Talk it through first',
+        description: 'Send a message, then Distill it onto the desk.',
+      });
+      return;
+    }
+
+    setIsDistilling(true);
+    useUiStore.getState().setDeskOpen(true);
+    const settings = useSettingsStore.getState();
+    try {
+      const turns = conversation.messages
+        .filter((message) => message.status !== 'error' && message.content.trim())
+        .map((message) => ({ role: message.role, content: message.content }));
+      const result = await distillDesk({
+        messages: turns,
+        desk: deskContextPayload(conversation.desk ?? emptyDesk()) ?? {
+          brief: '',
+          draft: '',
+          questions: [],
+        },
+        temperature: settings.temperature,
+        responseStyle: settings.responseStyle,
+      });
+      const latest =
+        queryClient.getQueryData<Conversation>(conversationKeys.detail(conversation.id)) ??
+        conversation;
+      const now = Date.now();
+      await persist({
+        ...latest,
+        desk: {
+          brief: result.brief,
+          draft: result.draft,
+          questions: result.questions,
+          updatedAt: now,
+          distilledAt: now,
+        },
+        updatedAt: now,
+      });
+      useToastStore.getState().push({
+        tone: 'success',
+        title: 'Desk updated',
+      });
+    } catch (error) {
+      if (isAbortError(error)) return;
+      useToastStore.getState().push({
+        tone: 'error',
+        title: 'Could not distill',
+        description: error instanceof Error ? error.message : 'Something went wrong.',
+      });
+    } finally {
+      setIsDistilling(false);
+    }
+  }, [
+    activeId,
+    conversationQuery.data,
+    isDistilling,
+    isGenerating,
+    persist,
+    queryClient,
+  ]);
 
   const updateModel = useCallback(
     async (modelId: ModelId) => {
@@ -351,6 +453,7 @@ export function useChatSession(conversationId: string | undefined) {
     isLoading: conversationQuery.isLoading,
     isError: conversationQuery.isError,
     isGenerating,
+    isDistilling,
     sendMessage,
     stopGeneration,
     retryAssistant,
@@ -360,6 +463,8 @@ export function useChatSession(conversationId: string | undefined) {
     deleteMessage,
     setFeedback,
     updateModel,
+    updateDesk,
+    distill,
     renameConversation,
   };
 }

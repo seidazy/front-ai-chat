@@ -1,5 +1,6 @@
 import { ConversationList } from '@/features/conversations/components/ConversationList';
 import { conversationRepository } from '@/features/conversations/services/conversationRepository';
+import { emptyDesk } from '@/features/desk/deskModel';
 import { useUiStore } from '@/features/chat/store/uiStore';
 import { renderWithProviders } from '@/test/utils';
 import { screen, waitFor } from '@testing-library/react';
@@ -15,6 +16,7 @@ describe('ConversationList', () => {
       updatedAt: Date.now(),
       modelId: 'claude',
       messages: [],
+      desk: emptyDesk(),
     });
     await conversationRepository.save({
       id: 'convo_b',
@@ -23,6 +25,7 @@ describe('ConversationList', () => {
       updatedAt: Date.now() - 1000,
       modelId: 'gpt',
       messages: [],
+      desk: emptyDesk(),
     });
 
     renderWithProviders(<ConversationList />);
@@ -51,6 +54,7 @@ describe('ConversationList', () => {
       updatedAt: Date.now(),
       modelId: 'local',
       messages: [],
+      desk: emptyDesk(),
     });
 
     renderWithProviders(<ConversationList />);

@@ -39,6 +39,14 @@ export interface Message {
   error?: string;
 }
 
+export interface Desk {
+  brief: string;
+  draft: string;
+  questions: string[];
+  updatedAt: number | null;
+  distilledAt: number | null;
+}
+
 export interface Conversation {
   id: string;
   title: string;
@@ -46,6 +54,7 @@ export interface Conversation {
   updatedAt: number;
   modelId: ModelId;
   messages: Message[];
+  desk: Desk;
 }
 
 export interface ConversationSummary {

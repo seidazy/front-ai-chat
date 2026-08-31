@@ -14,8 +14,8 @@ export function EmptyState({ onPrompt }: EmptyStateProps) {
         A quieter place to think.
       </h1>
       <p className="mt-4 max-w-xl text-base text-ink-muted">
-        Ask questions, analyze code, explore ideas, or work through a messy problem —
-        without the noise of a generic chat window.
+        Ask questions, analyze code, or work through a messy decision. Distill when you
+        want the right-hand desk to hold the brief, draft, and open questions.
       </p>
       <ul className="mt-8 grid gap-3 sm:grid-cols-2">
         {SUGGESTED_PROMPTS.map((item) => (

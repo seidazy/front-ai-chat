@@ -1,18 +1,24 @@
 import { ChatPage } from '@/features/chat/components/ChatPage';
+import {
+  conversationRepository,
+  createConversation,
+  createMessage,
+} from '@/features/conversations/services/conversationRepository';
 import { setAIProvider } from '@/services/ai/providerRegistry';
-import type { AIProvider } from '@/services/ai/types';
+import type { AIMessageInput, AIProvider } from '@/services/ai/types';
 import { renderWithProviders } from '@/test/utils';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-function renderChat() {
+function renderChat(route = '/chat') {
   return renderWithProviders(
     <Routes>
       <Route path="/chat" element={<ChatPage />} />
       <Route path="/chat/:conversationId" element={<ChatPage />} />
     </Routes>,
+    { route },
   );
 }
 
@@ -99,5 +105,95 @@ describe('chat session', () => {
     expect(await screen.findByText('Something went wrong.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('Recovered cleanly.')).toBeInTheDocument();
+  });
+
+  it('includes the desk in the next chat request', async () => {
+    const user = userEvent.setup();
+    let captured: AIMessageInput | undefined;
+    setAIProvider({
+      id: 'capture',
+      async *sendMessage(input) {
+        captured = input;
+        yield { type: 'delta', content: 'Noted.' };
+        yield { type: 'done' };
+      },
+    });
+    const conversation = createConversation({
+      modelId: 'gemini',
+      title: 'Session store',
+      messages: [
+        createMessage({
+          role: 'user',
+          content: 'Help me choose a session store',
+          status: 'complete',
+        }),
+        createMessage({
+          role: 'assistant',
+          content: 'Redis or Postgres.',
+          status: 'complete',
+        }),
+      ],
+    });
+    conversation.desk = {
+      brief: 'Choose a session store',
+      draft: 'Leaning Redis',
+      questions: ['What is the scale?'],
+      updatedAt: Date.now(),
+      distilledAt: Date.now(),
+    };
+    await conversationRepository.save(conversation);
+    renderChat(`/chat/${conversation.id}`);
+
+    expect(await screen.findByText('Redis or Postgres.')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Message'), 'We are at 50k users');
+    await user.click(screen.getByRole('button', { name: 'Send message' }));
+    expect(await screen.findByText('Noted.')).toBeInTheDocument();
+    expect(captured?.desk?.brief).toContain('session store');
+    expect(captured?.desk?.draft).toContain('Redis');
+  });
+
+  it('distills the thread onto the desk', async () => {
+    const user = userEvent.setup();
+    setAIProvider(scriptedProvider([{ type: 'delta', value: 'ok' }]));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo) => {
+        expect(String(input)).toContain('/api/desk/distill');
+        return new Response(
+          JSON.stringify({
+            brief: 'Pick Postgres at this scale.',
+            draft: 'Use Postgres for sessions.',
+            questions: ['Need TTL?'],
+          }),
+          { headers: { 'Content-Type': 'application/json' } },
+        );
+      }),
+    );
+    const conversation = createConversation({
+      modelId: 'gemini',
+      title: 'Session store',
+      messages: [
+        createMessage({
+          role: 'user',
+          content: 'Help me choose a session store',
+          status: 'complete',
+        }),
+        createMessage({
+          role: 'assistant',
+          content: 'Redis or Postgres.',
+          status: 'complete',
+        }),
+      ],
+    });
+    await conversationRepository.save(conversation);
+    renderChat(`/chat/${conversation.id}`);
+
+    expect(await screen.findByText('Redis or Postgres.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Distill' }));
+    expect(
+      await screen.findByDisplayValue('Pick Postgres at this scale.'),
+    ).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Use Postgres for sessions.')).toBeInTheDocument();
+    vi.unstubAllGlobals();
   });
 });

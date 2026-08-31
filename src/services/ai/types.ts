@@ -1,4 +1,4 @@
-import type { Attachment, ModelId, ResponseStyle, Role } from '@/types/domain';
+import type { Attachment, Desk, ModelId, ResponseStyle, Role } from '@/types/domain';
 
 export type AIStreamEvent =
   | { type: 'delta'; content: string }
@@ -16,6 +16,7 @@ export interface AIMessageInput {
   temperature: number;
   responseStyle: ResponseStyle;
   attachments?: Attachment[];
+  desk?: Pick<Desk, 'brief' | 'draft' | 'questions'>;
 }
 
 export interface AIProvider {

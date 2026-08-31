@@ -17,5 +17,5 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["server/prodServer.ts", "server/geminiChat.ts"]
+  "include": ["server/prodServer.ts", "server/geminiChat.ts", "server/geminiDistill.ts"]
 }

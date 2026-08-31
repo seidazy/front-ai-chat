@@ -8,6 +8,7 @@ import {
 import { extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { handleGeminiChat } from './geminiChat.ts';
+import { handleGeminiDistill } from './geminiDistill.ts';
 
 function loadDotEnv() {
   const envPath = fileURLToPath(new URL('../.env', import.meta.url));
@@ -87,6 +88,11 @@ createServer(async (req: IncomingMessage, res: ServerResponse) => {
 
   if (url === '/api/chat' && req.method === 'POST') {
     await handleGeminiChat(req, res, apiKey, model);
+    return;
+  }
+
+  if (url === '/api/desk/distill' && req.method === 'POST') {
+    await handleGeminiDistill(req, res, apiKey, model);
     return;
   }
 

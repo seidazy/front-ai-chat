@@ -72,6 +72,7 @@ export const geminiGatewayProvider: AIProvider = {
           temperature: input.temperature,
           responseStyle: input.responseStyle,
           attachments: input.attachments,
+          desk: input.desk,
         }),
       });
     } catch (error) {

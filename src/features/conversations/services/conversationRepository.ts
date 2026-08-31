@@ -1,3 +1,4 @@
+import { emptyDesk, normalizeDesk } from '@/features/desk/deskModel';
 import { createId } from '@/lib/ids';
 import { generateConversationTitle } from '@/lib/text';
 import { STORAGE_KEYS, readJson, writeJson } from '@/services/persistence/storage';
@@ -16,6 +17,14 @@ interface ConversationStoreShape {
 
 function emptyStore(): ConversationStoreShape {
   return { conversations: {} };
+}
+
+export function normalizeConversation(conversation: Conversation): Conversation {
+  return {
+    ...conversation,
+    messages: conversation.messages ?? [],
+    desk: normalizeDesk(conversation.desk),
+  };
 }
 
 function toSummary(conversation: Conversation): ConversationSummary {
@@ -51,6 +60,7 @@ export function createConversation(input: {
     updatedAt: now,
     modelId: input.modelId,
     messages: input.messages ?? [],
+    desk: emptyDesk(),
   };
 }
 
@@ -68,13 +78,15 @@ export const conversationRepository: ConversationRepository = {
   async list() {
     const store = readStore();
     return Object.values(store.conversations)
+      .map(normalizeConversation)
       .map(toSummary)
       .sort((a, b) => b.updatedAt - a.updatedAt);
   },
 
   async get(id) {
     const store = readStore();
-    return store.conversations[id] ?? null;
+    const conversation = store.conversations[id];
+    return conversation ? normalizeConversation(conversation) : null;
   },
 
   async save(conversation) {
@@ -86,7 +98,7 @@ export const conversationRepository: ConversationRepository = {
             title: generateConversationTitle(conversation.messages[0].content),
           }
         : conversation;
-    store.conversations[titled.id] = titled;
+    store.conversations[titled.id] = normalizeConversation(titled);
     writeStore(store);
   },
 

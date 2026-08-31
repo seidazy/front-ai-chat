@@ -24,9 +24,28 @@ describe('persistence', () => {
     const loaded = await conversationRepository.get(conversation.id);
     expect(loaded?.title).toBe('Architecture notes');
     expect(loaded?.messages[0]?.content).toContain('frontend architecture');
+    expect(loaded?.desk.brief).toBe('');
 
     const listed = await conversationRepository.list();
     expect(listed.some((item) => item.id === conversation.id)).toBe(true);
+  });
+
+  it('keeps a distilled desk across reload', async () => {
+    const conversation = createConversation({
+      modelId: 'gemini',
+      title: 'Session store',
+    });
+    conversation.desk = {
+      brief: 'Choose Redis or Postgres.',
+      draft: 'Use Postgres at this scale.',
+      questions: ['Need TTL?'],
+      updatedAt: Date.now(),
+      distilledAt: Date.now(),
+    };
+    await conversationRepository.save(conversation);
+    const loaded = await conversationRepository.get(conversation.id);
+    expect(loaded?.desk.brief).toContain('Redis or Postgres');
+    expect(loaded?.desk.questions).toEqual(['Need TTL?']);
   });
 
   it('restores settings after a reload-style read', async () => {

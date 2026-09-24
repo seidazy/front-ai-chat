@@ -5,6 +5,7 @@ const links = [
   { to: '/settings/general', label: 'General' },
   { to: '/settings/appearance', label: 'Appearance' },
   { to: '/settings/ai', label: 'AI' },
+  { to: '/settings/integrations', label: 'Integrations' },
 ];
 
 export function SettingsLayout() {

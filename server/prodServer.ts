@@ -9,6 +9,10 @@ import { extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { handleGeminiChat } from './geminiChat.ts';
 import { handleGeminiDistill } from './geminiDistill.ts';
+import { handleGitlab } from './gitlabProxy.ts';
+import { handleGithub } from './githubProxy.ts';
+import { handleJira } from './jiraProxy.ts';
+import { CROSS_ORIGIN_ISOLATION_HEADERS } from './isolationHeaders.ts';
 
 function loadDotEnv() {
   const envPath = fileURLToPath(new URL('../.env', import.meta.url));
@@ -74,6 +78,7 @@ function sendFile(res: ServerResponse, filePath: string) {
   res.writeHead(200, {
     'Content-Type': type,
     'Cache-Control': isHtml ? 'no-cache' : 'public, max-age=31536000, immutable',
+    ...CROSS_ORIGIN_ISOLATION_HEADERS,
   });
   createReadStream(filePath).pipe(res);
 }
@@ -93,6 +98,21 @@ createServer(async (req: IncomingMessage, res: ServerResponse) => {
 
   if (url === '/api/desk/distill' && req.method === 'POST') {
     await handleGeminiDistill(req, res, apiKey, model);
+    return;
+  }
+
+  if (url === '/api/gitlab' && req.method === 'POST') {
+    await handleGitlab(req, res);
+    return;
+  }
+
+  if (url === '/api/github' && req.method === 'POST') {
+    await handleGithub(req, res);
+    return;
+  }
+
+  if (url === '/api/jira' && req.method === 'POST') {
+    await handleJira(req, res);
     return;
   }
 

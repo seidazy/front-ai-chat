@@ -1,11 +1,13 @@
 import { IconButton } from '@/components/ui/IconButton';
 import { Logo } from '@/components/ui/Logo';
+import { ProductSwitcher } from '@/components/layout/ProductSwitcher';
 import { ConversationList } from '@/features/conversations/components/ConversationList';
 import { ConversationSearch } from '@/features/conversations/components/ConversationSearch';
+import { LabSidebar } from '@/features/lab/components/LabSidebar';
 import { useUiStore } from '@/features/chat/store/uiStore';
 import { cn } from '@/lib/cn';
 import { PanelLeft, Plus, Settings } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 interface SidebarProps {
   variant: 'desktop' | 'mobile';
@@ -14,9 +16,14 @@ interface SidebarProps {
 
 export function Sidebar({ variant, onNavigate }: SidebarProps) {
   const navigate = useNavigate();
+  const location = useLocation();
   const collapsed = useUiStore((state) => state.sidebarCollapsed);
   const toggleCollapsed = useUiStore((state) => state.toggleCollapsed);
   const compact = variant === 'desktop' && collapsed;
+
+  if (location.pathname.startsWith('/lab')) {
+    return <LabSidebar variant={variant} onNavigate={onNavigate} />;
+  }
 
   return (
     <div className="flex h-full flex-col bg-sidebar">
@@ -39,6 +46,16 @@ export function Sidebar({ variant, onNavigate }: SidebarProps) {
           </IconButton>
         ) : null}
       </div>
+
+      {compact ? (
+        <div className="px-2 pb-2">
+          <ProductSwitcher compact />
+        </div>
+      ) : (
+        <div className="px-3 pb-2">
+          <ProductSwitcher />
+        </div>
+      )}
 
       <div className="px-3">
         <button

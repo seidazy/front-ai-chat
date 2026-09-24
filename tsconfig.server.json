@@ -17,5 +17,14 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["server/prodServer.ts", "server/geminiChat.ts", "server/geminiDistill.ts"]
+  "include": [
+    "server/prodServer.ts",
+    "server/geminiChat.ts",
+    "server/geminiDistill.ts",
+    "server/httpJson.ts",
+    "server/gitlabProxy.ts",
+    "server/githubProxy.ts",
+    "server/jiraProxy.ts",
+    "server/isolationHeaders.ts"
+  ]
 }

@@ -8,7 +8,7 @@ describe('Sidebar', () => {
   it('creates a new conversation from the primary action', async () => {
     const user = userEvent.setup();
     renderWithProviders(<Sidebar variant="desktop" />);
-    expect(screen.getByText('Lumen')).toBeInTheDocument();
+    expect(screen.getAllByText('Lumen').length).toBeGreaterThan(0);
     await user.click(screen.getByRole('button', { name: 'New conversation' }));
     expect(screen.getByRole('button', { name: 'New conversation' })).toBeEnabled();
   });

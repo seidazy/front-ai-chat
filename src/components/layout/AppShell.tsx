@@ -1,8 +1,10 @@
 import { IconButton } from '@/components/ui/IconButton';
 import { Logo } from '@/components/ui/Logo';
+import { ProductSwitcher } from '@/components/layout/ProductSwitcher';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { ToastViewport } from '@/components/ui/ToastViewport';
 import { useUiStore } from '@/features/chat/store/uiStore';
+import { useIntegrationsStore } from '@/features/lab/store/integrationsStore';
 import { useIsDesktop } from '@/hooks/useMediaQuery';
 import { useThemeSync } from '@/hooks/useTheme';
 import { cn } from '@/lib/cn';
@@ -15,6 +17,7 @@ export function AppShell() {
   const isDesktop = useIsDesktop();
   const location = useLocation();
   const navigate = useNavigate();
+  const hydrateIntegrations = useIntegrationsStore((state) => state.hydrate);
   const mobileNavOpen = useUiStore((state) => state.mobileNavOpen);
   const setMobileNavOpen = useUiStore((state) => state.setMobileNavOpen);
   const collapsed = useUiStore((state) => state.sidebarCollapsed);
@@ -37,6 +40,10 @@ export function AppShell() {
   }, [focusSearch, navigate]);
 
   useEffect(() => {
+    hydrateIntegrations();
+  }, [hydrateIntegrations]);
+
+  useEffect(() => {
     setMobileNavOpen(false);
   }, [location.pathname, setMobileNavOpen]);
 
@@ -46,7 +53,7 @@ export function AppShell() {
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2"
       >
-        Skip to conversation
+        Skip to {location.pathname.startsWith('/lab') ? 'lab' : 'conversation'}
       </a>
 
       <aside
@@ -66,6 +73,9 @@ export function AppShell() {
           <Link to="/chat" className="min-w-0">
             <Logo />
           </Link>
+          <div className="ml-auto w-36">
+            <ProductSwitcher />
+          </div>
         </header>
         <main id="main" className="min-h-0 min-w-0 flex-1">
           <Outlet />

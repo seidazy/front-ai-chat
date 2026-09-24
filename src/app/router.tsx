@@ -1,8 +1,10 @@
 import { AppShell } from '@/components/layout/AppShell';
 import { ChatPage } from '@/features/chat/components/ChatPage';
+import { LabPage } from '@/features/lab/components/LabPage';
 import { AISettings } from '@/features/settings/components/AISettings';
 import { AppearanceSettings } from '@/features/settings/components/AppearanceSettings';
 import { GeneralSettings } from '@/features/settings/components/GeneralSettings';
+import { IntegrationsSettings } from '@/features/settings/components/IntegrationsSettings';
 import { SettingsLayout } from '@/features/settings/components/SettingsLayout';
 import { Link, Navigate, createBrowserRouter } from 'react-router-dom';
 
@@ -14,6 +16,7 @@ export const router = createBrowserRouter([
       { index: true, element: <Navigate to="/chat" replace /> },
       { path: 'chat', element: <ChatPage /> },
       { path: 'chat/:conversationId', element: <ChatPage /> },
+      { path: 'lab', element: <LabPage /> },
       {
         path: 'settings',
         element: <SettingsLayout />,
@@ -22,6 +25,7 @@ export const router = createBrowserRouter([
           { path: 'general', element: <GeneralSettings /> },
           { path: 'appearance', element: <AppearanceSettings /> },
           { path: 'ai', element: <AISettings /> },
+          { path: 'integrations', element: <IntegrationsSettings /> },
         ],
       },
       {

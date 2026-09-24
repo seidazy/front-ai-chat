@@ -2,6 +2,7 @@ export const STORAGE_KEYS = {
   conversations: 'lumen:conversations:v1',
   settings: 'lumen:settings:v1',
   seeded: 'lumen:seeded:v1',
+  integrations: 'lumen:integrations:v1',
 } as const;
 
 export class PersistenceError extends Error {

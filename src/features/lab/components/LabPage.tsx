@@ -40,6 +40,7 @@ export function LabPage() {
   const [commitMessage, setCommitMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [running, setRunning] = useState(false);
+  const [resultExpanded, setResultExpanded] = useState(false);
   const runAbort = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -272,11 +273,13 @@ export function LabPage() {
         </Button>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-hidden">
-        <CodeEditor path={filePath} value={source} onChange={setSource} />
-      </div>
+      {resultExpanded ? null : (
+        <div className="min-h-0 flex-1 overflow-hidden">
+          <CodeEditor path={filePath} value={source} onChange={setSource} />
+        </div>
+      )}
 
-      <div className="h-[38%] min-h-[10rem]">
+      <div className={resultExpanded ? 'min-h-0 flex-1' : 'h-[38%] min-h-[10rem]'}>
         <RunResult
           document={preview.document}
           previewUrl={preview.previewUrl}
@@ -284,6 +287,8 @@ export function LabPage() {
           runnable={preview.runnable}
           reason={preview.reason}
           lines={lines}
+          expanded={resultExpanded}
+          onExpandedChange={setResultExpanded}
           onMessage={onConsole}
         />
       </div>
